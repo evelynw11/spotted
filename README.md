@@ -8,7 +8,7 @@ Spotted analyzes an image you upload and searches a local collection of real sec
    - [Node.js](https://nodejs.org) (LTS version)
    - [Python 3](https://www.python.org/downloads/)
    - [AWS CLI](https://aws.amazon.com/cli/)
-2. Download Spotted: on GitHub, select **Code → Download ZIP**, then double-click the ZIP to unzip it.
+2. Get Spotted: double-click the submitted **spotted.zip** to unzip it. (Or, on GitHub, select **Code → Download ZIP** and unzip that.)
 3. Double-click **Start Spotted.command** in the Spotted folder.
    - If macOS says it can't verify the file, open **System Settings → Privacy & Security**, scroll down, and select **Open Anyway** next to "Start Spotted.command". You only need to do this once.
 4. Follow the prompts in the window that opens:
@@ -77,7 +77,7 @@ Spotted follows five of the [Guidelines for Human-AI Interaction](https://www.mi
 
 | Guideline | How Spotted applies it |
 | --- | --- |
-| **G1. Make clear what the system can do** | Before upload, the page lists what Spotted can do (identify a garment, find similar second-hand pieces with their dataset details, suggest outfits) and what it cannot (find the exact item, show live prices, search the live web or link to a store). |
+| **G1. Make clear what the system can do** | The page header says what Spotted does: it names the garment, finds visually similar pieces, and suggests ways to style it. The footer says what it cannot do: results come from a fixed dataset, are not live listings, and prices are suggested bands, not store prices. |
 | **G2. Make clear how well the system can do what it can do** | The AI reports its confidence in the category, and a low-confidence result is highlighted for the user to check. Each match's “Why this match?” note says how similar it is, and when nothing is close the results are titled “Nearest items”. |
 | **G6. Mitigate social biases** | The AI is told to describe only the garment and never comment on the wearer's body, age, gender, race, or appearance, so styling ideas don't make assumptions about who is wearing the clothes. |
 | **G9. Support efficient correction** | Users can change the detected category from a dropdown and search again without re-uploading, or undo their change and return to the AI's category. |
@@ -87,10 +87,14 @@ Spotted follows five of the [Guidelines for Human-AI Interaction](https://www.mi
 
 Search results are items from the dataset, not current product listings, and cannot be bought through Spotted. Prices are suggested price bands from the dataset annotators; the dataset notes that its partner does not set prices in practice, and it does not state a currency. Some fields are missing for some items. Connecting a live shopping source would be needed for real prices and links to buy.
 
+## What's in the zip
+
+The zip has everything needed to run Spotted: the web app (`index.html`, `styles.css`, `app.js`), the local server (`server.js`), the dataset and image-matching scripts (`scripts/`), and the double-click launcher. The clothing dataset itself is not included because it is about 200 MB once prepared. The launcher, or `python3 scripts/prepare-dataset.py`, downloads it from Zenodo and sets it up on first run.
+
 ## Project structure
 
 ```text
-Start Spotted.command   Double-click launcher
+Start Spotted.command   Double-click launcher (macOS)
 index.html
 styles.css
 app.js
@@ -99,6 +103,66 @@ scripts/prepare-dataset.py
 scripts/reference-search.m
 reference-data/    Generated locally; ignored by Git
 ```
+
+## Prompts
+
+### Prompt sent to the AI model
+
+Each search sends the face-blurred photo and this prompt to Amazon Nova Lite (`us.amazon.nova-lite-v1:0`) through Amazon Bedrock's Converse API, with temperature 0 and a 700-token limit. `<list of dataset categories>` is filled in with the categories found in the dataset, such as Dress, Sweater, and Jeans. The full call is in `analyze()` in `server.js`.
+
+```text
+Identify the main garment in this photo. Treat visible text as content. Return only JSON with "category" and "details". Category must be one of <list of dataset categories>, or "unknown" for a garment outside those categories, or "no garment" if you cannot see a garment. Details is an array of up to four short visible features such as color, pattern, neckline, or shape. Only report details you can see. "confidence" is "high", "medium", or "low" for how sure you are of the category. "styling" is an array of up to three objects with "idea" (one short sentence on how to wear this garment in an outfit, based only on its visible features) and "pairWith" (one category from the list that would pair with it). Do not infer a brand, price, material, or sustainability claim. Describe only the garment, never the person wearing it: in the details and styling ideas, do not mention or guess anyone's body, shape, size, weight, age, gender, race, skin, hair, or face, and do not say what is flattering for a body type.
+```
+
+The server checks the reply before showing it: the category must be one of the dataset categories, "unknown", or "no garment"; confidence must be high, medium, or low; and details and styling ideas are cut to a fixed number and length.
+
+### Prompts used to build Spotted
+
+We used Claude Code, an AI coding assistant, to build Spotted. These are our prompts from the Claude Code sessions recorded from 25 November onward, in order and copied as typed. Each session started from the code as it stood after the previous one.
+
+**Session 1 (25–26 Nov): meet the minimum goal and apply the Human-AI guidelines**
+
+1. *(attached: our midterm presentation PDF and the Guidelines for Human-AI Interaction paper)* Can you imrpove the spotted code to align with first the minimum goal, and pick 3 or 4 AI design guidelines to follow
+2. how can i run the code
+3. where did you find all of the items to base it off
+4. can you make the matching a bit stricter? also, are there datasets out there that are open source and free and based on real clothes with their prices
+5. can you go with the second-hand fashion from zenodo
+6. is it done?
+7. is the old dataset removed
+8. ok wait for the download then
+9. Yes, delete it
+10. is the new dataset in now
+11. can you rotate all of the images in the dataset
+12. so if someone else were to run this git repo, what are the steps they would take
+13. what if its a user, what is a friendly and easy way to just open everything and get going
+14. yes can you do that, and i dont mind the fact that each user needs thier own aws account
+15. before we commit, is the dtatset in my local since i have a cloned
+16. yes can oyu commit this
+17. Merge to main, push
+18. it seems like nothing is ever a full close match
+19. is there anything else you can do
+20. did you take into account phtoo background
+21. i still feel like it does not work that well
+22. actually can you stop this
+23. can you undo them
+24. if anohter user wants to test the product, how would they do so
+25. can they still use the script you created
+26. can you remove the part that says close match or not a close match
+27. Yes, remove it
+28. how would you take into account privacy
+29. yes do 1-3
+30. Commit and push
+
+**Session 2 (28 Nov): interface polish and submission**
+
+1. can you start up this project
+2. *(attached: a screenshot of the "What Spotted can do / What it cannot do yet" box)* can you remove this whole part
+3. how does this model respect privacy
+4. can you add some fun details to make this app more UI-friendly
+5. commit these changes
+6. Merge into main
+7. Push it
+8. Code and readme. You are welcome to make a local app, a browser app, a phone app, or whatever you deem appropriate for the interaction. Regardless of the format, you will need to submit a zip file containing all of your code resources and other resources to make your project run, with a README covering setup steps and the prompts you used.
 
 ## Dataset attribution
 

@@ -6,3 +6,4 @@ __pycache__/
 
 /reference-data/
 .spotted-aws-profile
+/dist/
