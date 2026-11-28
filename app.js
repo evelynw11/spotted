@@ -9,33 +9,16 @@ const app = $('#app');
 app.innerHTML = `
   <section class="search-page">
     <header class="page-header">
-      <a class="wordmark" href="/" aria-label="Spotted home">Spotted</a>
+      <a class="wordmark" href="/" aria-label="Spotted home">Spotted<span class="spot" aria-hidden="true"></span></a>
       <h1>Find clothes from a photo</h1>
       <p>Upload a photo of a garment. Spotted names what it sees, finds visually similar pieces, and suggests ways to style it.</p>
     </header>
-    <section class="capabilities" aria-label="What Spotted can and cannot do">
-      <div>
-        <h2>What Spotted can do</h2>
-        <ul>
-          <li>Identify the main garment in your photo (for example, a dress or hoodie)</li>
-          <li>Find similar second-hand pieces in its dataset, with the brand, size, material, and a suggested price band for each</li>
-          <li>Suggest outfit ideas based on what is visible</li>
-        </ul>
-      </div>
-      <div>
-        <h2>What it cannot do yet</h2>
-        <ul>
-          <li>Find the exact item, or show live prices. Prices are suggestions recorded by second-hand sorters</li>
-          <li>Search the live web or link to a store. Results come from the dataset only</li>
-          <li>Always get the category right. You can correct it</li>
-        </ul>
-      </div>
-    </section>
     <section class="search-panel" aria-label="Image search">
       <label class="upload" id="upload">
         <input id="imageFile" type="file" accept="image/*" aria-label="Choose an image">
-        <span class="upload-icon" aria-hidden="true">↑</span>
+        <span class="upload-icon" aria-hidden="true">👗</span>
         <strong>Choose or drop an image</strong>
+        <span class="drop-hint" aria-hidden="true">Let go — we’ve got it</span>
         <span>JPG, PNG, or another browser-supported image format</span>
       </label>
       <figure class="preview" id="preview" hidden>
@@ -127,6 +110,34 @@ async function prepareJpeg() {
 }
 
 
+const loadingMessages = [
+  'Blurring any faces first…',
+  'Asking the AI what it sees…',
+  'Flipping through the racks…',
+  'Checking the labels…',
+  'Comparing colors and shapes…',
+  'Holding things up to the light…',
+];
+let loadingTimer = null;
+
+function startLoading(firstMessage) {
+  let index = 0;
+  setStatus(firstMessage);
+  status.classList.add('loading');
+  loadingTimer = setInterval(() => setStatus(loadingMessages[index++ % loadingMessages.length]), 1800);
+}
+
+function stopLoading() {
+  clearInterval(loadingTimer);
+  loadingTimer = null;
+  status.classList.remove('loading');
+}
+
+function showSkeletons() {
+  results.innerHTML = `<div class="result-grid skeleton-grid" aria-hidden="true">${
+    '<div class="skeleton-card"><div></div><span></span><span></span></div>'.repeat(6)}</div>`;
+}
+
 async function searchImage(category = null) {
   if (!currentImage || searching) return;
   if (!window.__REFERENCE_SEARCH) {
@@ -136,10 +147,11 @@ async function searchImage(category = null) {
 
   searching = true;
   searchButton.disabled = true;
-  setStatus(category
+  startLoading(category
     ? `Searching for ${category === 'unknown' ? 'any category' : category} references…`
     : 'Identifying the garment and searching the dataset…');
-  if (!category) results.replaceChildren();
+  searchButton.classList.add('busy');
+  if (!category) showSkeletons();
   results.setAttribute('aria-busy', 'true');
   try {
     currentJpeg ||= await prepareJpeg();
@@ -151,11 +163,15 @@ async function searchImage(category = null) {
     });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.error || 'Visual search failed.');
+    stopLoading();
     renderResults(payload);
   } catch (error) {
+    stopLoading();
+    results.querySelector('.skeleton-grid')?.remove();
     setStatus(error.message || 'Visual search failed. Try another image.', true);
   } finally {
     searching = false;
+    searchButton.classList.remove('busy');
     results.removeAttribute('aria-busy');
     searchButton.disabled = !currentImage || !window.__REFERENCE_SEARCH;
   }
@@ -174,6 +190,32 @@ const strengthHelp = {
   loose: 'Only loosely similar. Shares some visual traits.',
   nearest: 'Below the similarity cutoff. Shown because nothing closer was found.',
 };
+
+const categoryIcons = [
+  [/dress|gown|tunic|skirt/i, '👗'], [/jeans|trousers|pants|shorts|tights/i, '👖'],
+  [/jacket|coat|outerwear|blazer|vest/i, '🧥'], [/hoodie|sweater|cardigan/i, '🧶'],
+  [/robe|pajama/i, '🛌'], [/shirt|top|blouse/i, '👕'],
+];
+
+function categoryIcon(category) {
+  if (category === 'no garment') return '🔍';
+  if (category === 'unknown') return '🤔';
+  return categoryIcons.find(([pattern]) => pattern.test(category))?.[1] || '🧺';
+}
+
+const swatchColors = {
+  white: '#ffffff', black: '#1d1b19', blue: '#3f6fb5', pink: '#ee9cb8', grey: '#9a9a9a', gray: '#9a9a9a',
+  red: '#c8372d', beige: '#dcc8a8', green: '#4f8a4b', purple: '#7c55a6', brown: '#7a5034',
+  yellow: '#f0c93b', orange: '#e8823a', turquoise: '#3cbcb4',
+  multicolor: 'conic-gradient(#c8372d, #f0c93b, #4f8a4b, #3f6fb5, #7c55a6, #c8372d)',
+};
+
+function colorDots(colors) {
+  return colors.map(color => {
+    const swatch = swatchColors[color.toLowerCase()];
+    return `${swatch ? `<i class="swatch" style="background:${swatch}" aria-hidden="true"></i>` : ''}${esc(color)}`;
+  }).join(', ');
+}
 
 function categoryLabel(category) {
   if (category === 'no garment') return 'No garment detected';
@@ -196,10 +238,11 @@ function facts(match) {
     ['Price', match.price && `${match.price} (suggested)`],
     ['Size', match.size],
     ['Material', match.material],
-    ['Color', match.colors.join(', ')],
+    ['Color', match.colors.length && match.colors],
   ].filter(([, value]) => value);
   return rows.length
-    ? `<dl class="facts">${rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>`
+    ? `<dl class="facts">${rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${
+      label === 'Color' ? colorDots(value) : esc(value)}</dd></div>`).join('')}</dl>`
     : '';
 }
 
@@ -227,7 +270,7 @@ function renderResults(payload) {
     <section class="seen ${!corrected && confidence === 'low' ? 'needs-check' : ''}" aria-labelledby="seenTitle">
       <div class="seen-text">
         <p class="eyebrow">${corrected ? 'You chose' : 'What the AI sees'}</p>
-        <h2 id="seenTitle">${esc(categoryLabel(category))}</h2>
+        <h2 id="seenTitle"><span class="category-icon" aria-hidden="true">${categoryIcon(category)}</span>${esc(categoryLabel(category))}</h2>
         ${corrected
           ? `<p class="hint">You changed this from “${esc(categoryLabel(detectedCategory))}”. Results use your choice.</p>`
           : `<p class="hint">${esc(confidenceText[confidence] || confidenceText.low)}</p>`}
@@ -254,8 +297,9 @@ function renderResults(payload) {
         <h2>${payload.fallback ? 'Nearest items' : 'Similar pieces'}</h2>
         <p class="result-count">${matches.length} ${matches.length === 1 ? 'item' : 'items'}, most similar first</p>
       </div>
-      <div class="result-grid">${matches.map(match => `
-        <article class="result-card">
+      <div class="result-grid">${matches.map((match, index) => `
+        <article class="result-card" style="--i:${Math.min(index, 12)}">
+          <span class="match-badge ${esc(match.strength)}">${esc(match.label)}</span>
           <img src="${esc(match.image)}" alt="${esc(match.uncategorized ? 'Uncategorized' : match.category)} reference photo" loading="lazy">
           <div class="card-body">
             <h3>${esc(match.brand || 'Brand not recorded')}</h3>
@@ -277,8 +321,11 @@ function renderResults(payload) {
       <p class="hint">AI-generated ideas based only on the visible details above. They are suggestions, not product picks.</p>
       <ul>${styling.map(item => `
         <li>
-          <p>${esc(item.idea)}</p>
-          ${item.pairWith ? `<span class="chip">Pairs with: ${esc(item.pairWith)}</span>` : ''}
+          <span class="idea-icon" aria-hidden="true">✨</span>
+          <div>
+            <p>${esc(item.idea)}</p>
+            ${item.pairWith ? `<span class="chip">Pairs with: ${esc(item.pairWith)}</span>` : ''}
+          </div>
         </li>`).join('')}
       </ul>
     </section>` : '';
@@ -293,7 +340,10 @@ function renderResults(payload) {
   $('#undoCorrection')?.addEventListener('click', () => searchImage(detectedCategory));
   const faces = payload.facesBlurred;
   const blurNote = faces ? ` Blurred ${faces === 1 ? '1 face' : `${faces} faces`} on this Mac before sending.` : '';
-  setStatus((payload.cached ? 'Search complete. Reused the earlier analysis of this photo.' : 'Search complete.') + blurNote);
+  const found = matches.length && category !== 'no garment'
+    ? `Found ${matches.length} ${matches.length === 1 ? 'piece' : 'pieces'} to browse.`
+    : 'Search complete.';
+  setStatus((payload.cached ? `${found} Reused the earlier analysis of this photo.` : found) + blurNote);
 }
 
 imageFile.addEventListener('change', () => selectImage(imageFile.files[0]));
