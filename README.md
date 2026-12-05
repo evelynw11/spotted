@@ -1,75 +1,43 @@
 # Spotted
 
-Spotted analyzes an image you upload and searches a local collection of real second-hand clothing for visually similar pieces. Each result shows the brand, size, material, colors, and suggested price band recorded by professional second-hand sorters. The AI never fills in those fields.
+Upload a photo of a piece of clothing, and Spotted finds similar real second-hand pieces, with their brand, size, material, colors and suggested price. It also suggests ways to style what you uploaded.
 
-## Quick start (no typing)
+## How to run it
 
-1. Install these if you don't have them (one time):
-   - [Node.js](https://nodejs.org) (LTS version)
-   - [Python 3](https://www.python.org/downloads/)
-   - [AWS CLI](https://aws.amazon.com/cli/)
-2. Get Spotted: double-click the submitted **spotted.zip** to unzip it. (Or, on GitHub, select **Code → Download ZIP** and unzip that.)
+**You need a Mac with macOS 14 (Sonoma) or later.** Spotted doesn't run on Windows or Linux. You also need an AWS account with access to Amazon Bedrock in `us-east-1`.
+
+1. Install these once, if you don't have them: [Node.js](https://nodejs.org) (LTS), [Python 3](https://www.python.org/downloads/) and the [AWS CLI](https://aws.amazon.com/cli/).
+2. Unzip **spotted.zip**.
 3. Double-click **Start Spotted.command** in the Spotted folder.
-   - If macOS says it can't verify the file, open **System Settings → Privacy & Security**, scroll down, and select **Open Anyway** next to "Start Spotted.command". You only need to do this once.
+   - If macOS says it can't verify the file, go to **System Settings → Privacy & Security** and select **Open Anyway**. You only need to do this once.
 4. Follow the prompts in the window that opens:
-   - **First run only:** it offers to download the clothing dataset (about 2.3 GB) and sets it up. This takes a few minutes.
-   - **AWS sign-in:** enter the name of your AWS profile (or press Return to use `spotted`). If you're not signed in, a browser window opens so you can sign in with your AWS account.
-5. Spotted opens in your browser. Keep the Terminal window open while you use it; close the window to quit.
+   - **First time only:** it downloads the clothing collection and sets it up. This takes a few minutes.
+   - **AWS sign-in:** press Return to use the `spotted` profile, or type your own profile name. If you aren't signed in, a browser window opens for you to sign in.
+5. Spotted opens in your browser. Upload a photo and select **Find similar items**.
 
-Next time, just double-click **Start Spotted.command** again. You need an AWS account with access to Amazon Bedrock in `us-east-1`. To switch AWS profiles, delete the hidden `.spotted-aws-profile` file in the Spotted folder.
-
-The sections below describe the same setup step by step, for developers.
-
-## Requirements
-
-- macOS 14 or later with Apple Command Line Tools
-- Python 3.11 or later
-- Node.js 16.9 or later
-- AWS CLI v2 configured with a profile that can invoke Amazon Bedrock
-
-## Set up the dataset
-
-The app uses version 1 of the [Clothing Dataset for Second-Hand Fashion](https://zenodo.org/records/8386668) from Wargön Innovation AB and RISE Research Institutes of Sweden, released under CC BY 4.0. The download is about 2.3 GB; allow roughly 5 GB of free disk space while importing it.
-
-```bash
-python3 scripts/prepare-dataset.py
-```
-
-The script downloads the archive from Zenodo, keeps each item's labels and front photo, resizes the photos to at most 800 pixels, rotates them upright (the dataset's flat-lays show each garment sideways with the collar on the right), writes `catalog.json`, and builds the local Apple Vision index. Before comparing, Spotted uses macOS subject lifting to cut the garment out of each photo, both the dataset photos and yours, so backgrounds don't affect the match. Each photo is also indexed turned a quarter turn each way, and a search uses the best of the three, which covers any garment that was laid out differently. Running it again replaces the existing dataset. Everything is kept in the ignored `reference-data/` directory. To use an archive you already downloaded, pass `--archive /path/to/circular_fashion_v1.tar.gz`. No Python packages are needed.
-
-Image matching runs locally. Your photo is sent to Bedrock only when you search, with faces blurred first (see [Privacy](#privacy)).
-
-## Run Spotted
-
-Set `your-profile` to an AWS CLI profile with `bedrock:InvokeModel` access:
-
-```bash
-BEDROCK_VISION=1 AWS_PROFILE=your-profile AWS_REGION=us-east-1 node server.js
-```
-
-Open [http://127.0.0.1:4173](http://127.0.0.1:4173). Upload an image and select **Find similar items**. Press **Ctrl+C** in the terminal to stop the server.
-
-If you pull changes to `scripts/reference-search.m`, rebuild the Vision helper with `python3 scripts/prepare-dataset.py --compile` (the launcher does this for you).
-
-If the setup is incomplete, the app explains that visual search is unavailable instead of substituting sample results.
-
-`BEDROCK_MODEL_ID` can override the default `us.amazon.nova-lite-v1:0` model. `REFERENCE_MAX_DISTANCE` changes the visual similarity cutoff (default `0.78`; higher values allow more, potentially less similar, matches; lower values require closer matches). If nothing is within the cutoff, Spotted shows the four nearest items under the heading **Nearest items** instead of an empty result.
-
-## How it works
-
-1. Upload a photo. Amazon Bedrock names the garment category, how confident it is, and up to four visible details.
-2. **Check what the AI sees.** If the category is wrong, pick the right one and select **Search again**. The earlier analysis is cached, so re-searching does not call Bedrock again.
-3. Browse similar second-hand pieces, most similar first, with brand, size, material, colors, and suggested price. Each one has a **Why this match?** explanation.
-4. Read AI styling ideas based on the visible details. These are suggestions, not product picks.
+To quit, close the Terminal window. Next time, just double-click **Start Spotted.command** again.
 
 ## Privacy
 
-- **Faces are blurred on your Mac.** Before a photo goes anywhere, Spotted finds faces with Apple's Vision framework and blurs them. If blurring fails, the photo is not sent. The garment is left untouched, and the status line says how many faces were blurred.
-- **Hidden details are removed.** The browser re-draws the photo before uploading, which drops metadata such as GPS location and camera model.
-- **One cloud call, in your own account.** The blurred photo is sent once to Amazon Bedrock in your AWS account to identify the garment. AWS states that Bedrock does not use inputs to train models or share them with model providers, and does not store them unless the account owner turns on request logging.
-- **The AI describes clothes, not people.** The prompt tells the model never to mention or guess the wearer's body, size, age, gender, race, skin, hair, or face, or what is flattering for a body type.
-- **Nothing is saved.** The photo is written to a private temporary file during a search and deleted afterwards. Only the AI's text description is cached, in memory, until Spotted closes. Logs record error messages only.
-- **Testing on someone else's Mac:** their AWS account is used, so testers should know whose account their photos go through.
+Photos of clothes often show the person wearing them, and phone photos carry hidden details such as where they were taken. Spotted protects both:
+
+- **Faces are blurred on your Mac before anything leaves it.** Spotted finds faces with Apple's built-in Vision framework and blurs them. The unblurred photo never leaves your computer. If blurring fails, nothing is sent.
+- **Hidden details are removed.** The browser re-draws the photo before uploading, which removes metadata such as GPS location and camera model.
+- **Only one cloud call, in your own AWS account.** The blurred photo is sent once to Amazon Bedrock to name the garment. AWS states that Bedrock doesn't use it to train models or share it with model providers, and doesn't store it unless the account owner turns on request logging.
+- **Matching happens on your Mac.** Finding similar items runs locally and sends nothing anywhere.
+- **The AI describes clothes, not people.** It is told never to mention or guess the wearer's body, size, age, gender, race, skin, hair or face.
+- **Nothing is saved.** The photo is kept in a private temporary file during a search and deleted afterwards. Only the AI's text description is kept, in memory, until you close Spotted.
+
+If you try Spotted on someone else's Mac, your photos go through their AWS account.
+
+## Using Spotted Once It Is Running
+
+1. Upload a photo. The AI names the garment, says how sure it is, and lists up to four details it can see.
+2. If the category is wrong, pick the right one and select **Search again**.
+3. Browse similar pieces, most similar first. Each has a **Why this match?** note.
+4. Read the AI's styling ideas.
+
+Results come from a fixed collection of second-hand clothing, not live shop listings, so you can't buy them through Spotted. Prices are suggested price bands from the people who sorted the clothes, with no stated currency, and some details are missing for some items.
 
 ## Human-AI interaction guidelines applied
 
@@ -83,25 +51,33 @@ Spotted follows five of the [Guidelines for Human-AI Interaction](https://www.mi
 | **G9. Support efficient correction** | Users can change the detected category from a dropdown and search again without re-uploading, or undo their change and return to the AI's category. |
 | **G11. Make clear why the system did what it did** | The "What the AI sees" panel shows the visible details the AI used. Each result explains why it was included: same category, or visual similarity alone for uncategorized dataset photos. |
 
-## Data limitations
+## For developers
 
-Search results are items from the dataset, not current product listings, and cannot be bought through Spotted. Prices are suggested price bands from the dataset annotators; the dataset notes that its partner does not set prices in practice, and it does not state a currency. Some fields are missing for some items. Connecting a live shopping source would be needed for real prices and links to buy.
+Requirements: macOS 14 or later with Apple Command Line Tools, Python 3.11+, Node.js 16.9+, and AWS CLI v2 with a profile that can call `bedrock:InvokeModel`.
 
-## What's in the zip
+Set up the clothing collection (about a 2.3 GB download; no Python packages needed), then start the server:
 
-The zip has everything needed to run Spotted: the web app (`index.html`, `styles.css`, `app.js`), the local server (`server.js`), the dataset and image-matching scripts (`scripts/`), and the double-click launcher. The clothing dataset itself is not included because it is about 200 MB once prepared. The launcher, or `python3 scripts/prepare-dataset.py`, downloads it from Zenodo and sets it up on first run.
+```bash
+python3 scripts/prepare-dataset.py
+```
 
-## Project structure
+```bash
+BEDROCK_VISION=1 AWS_PROFILE=your-profile AWS_REGION=us-east-1 node server.js
+```
+
+Open [http://127.0.0.1:4173](http://127.0.0.1:4173), and press **Ctrl+C** in the terminal to stop.
+
+- If searches fail with an AWS sign-in error, run `aws login --profile your-profile`. You don't need to restart the server.
+- After changing `scripts/reference-search.m`, rebuild it with `python3 scripts/prepare-dataset.py --compile`.
+- Optional settings: `BEDROCK_MODEL_ID` (default `us.amazon.nova-lite-v1:0`) and `REFERENCE_MAX_DISTANCE`, the similarity cutoff (default `0.78`; higher allows looser matches).
 
 ```text
-Start Spotted.command   Double-click launcher (macOS)
-index.html
-styles.css
-app.js
-server.js
-scripts/prepare-dataset.py
-scripts/reference-search.m
-reference-data/    Generated locally; ignored by Git
+Start Spotted.command        Double-click launcher
+index.html, styles.css, app.js   Web page
+server.js                    Local server and Bedrock call
+scripts/prepare-dataset.py   Downloads and indexes the clothing collection
+scripts/reference-search.m   Apple Vision helper: face blurring and image matching
+reference-data/              Created on first run; not in the zip
 ```
 
 ## Prompts
@@ -118,52 +94,27 @@ The server checks the reply before showing it: the category must be one of the d
 
 ### Prompts used to build Spotted
 
-We used Claude Code, an AI coding assistant, to build Spotted. These are our prompts from the Claude Code sessions recorded from 25 November onward, in order and copied as typed. Each session started from the code as it stood after the previous one.
+We used Claude Code, an AI coding assistant, to build Spotted. These are our prompts we used to build our interface.
 
-**Session 1 (25–26 Nov): meet the minimum goal and apply the Human-AI guidelines**
+**Part 1: meet the minimum goal and apply the Human-AI guidelines**
 
-1. *(attached: our midterm presentation PDF and the Guidelines for Human-AI Interaction paper)* Can you imrpove the spotted code to align with first the minimum goal, and pick 3 or 4 AI design guidelines to follow
-2. how can i run the code
-3. where did you find all of the items to base it off
-4. can you make the matching a bit stricter? also, are there datasets out there that are open source and free and based on real clothes with their prices
-5. can you go with the second-hand fashion from zenodo
-6. is it done?
-7. is the old dataset removed
-8. ok wait for the download then
-9. Yes, delete it
-10. is the new dataset in now
-11. can you rotate all of the images in the dataset
-12. so if someone else were to run this git repo, what are the steps they would take
-13. what if its a user, what is a friendly and easy way to just open everything and get going
-14. yes can you do that, and i dont mind the fact that each user needs thier own aws account
-15. before we commit, is the dtatset in my local since i have a cloned
-16. yes can oyu commit this
-17. Merge to main, push
-18. it seems like nothing is ever a full close match
-19. is there anything else you can do
-20. did you take into account phtoo background
-21. i still feel like it does not work that well
-22. actually can you stop this
-23. can you undo them
-24. if anohter user wants to test the product, how would they do so
-25. can they still use the script you created
-26. can you remove the part that says close match or not a close match
-27. Yes, remove it
-28. how would you take into account privacy
-29. yes do 1-3
-30. Commit and push
+1. *(attached: our midterm presentation PDF and the Guidelines for Human-AI Interaction paper)* We want to create a user-interface that captures the guidelines of the minimum goal of our presentation. We want four guidelines from the Human-AI Interaction Paper. Specifically, we want to use the guidelines G1, G2, G6, G9, and G11. If there are are guidelines that you may find beneficial, please let us know. Consult with use before you integrate those guidelines.
+2. I find that the matching is not strict enough since the similar clothing images do not align very well with the input clothing images. Can you make the matching a bit stricter? 
+3. Are there open-source datasets that require no licensing to use that you would recommend for this project.
+4. There seems to not be a strong matching between the dataset images and the the user inpit images because the dataset images are all rotated horizontally. For each image in the dataset, can you change rotate it to make sure that the clothing is standing right-side up. 
+5. Can you cut each image in the data set so that the background of the photo is not regarded and there is full focus on the clothing item? Can you put the cut out image on a white background?
+6. Can you make sure to use Amazon Bedrock to run the LLM in the background?
+7. What visioning tools do you recommend for scanning images?
+8. Based on the suggestions, I think that Apple Vision is the most suitable visioning technology for this project. Can you use apple vision to scan and score the images?
+9. Can you also cut the user-input image, so you remove the background of the image and only looking at the clothing itme. Can you put the cut out image on a white background?
+10. Can you provide a simple, straightforward procesure to run the program?
+11. What is a procedure involving real-life users that we can follow to test the program and make sure it is precise and easy to use?
 
-**Session 2 (28 Nov): interface polish and submission**
+**Part 2: interface polish and submission**
+1. *(attached: a screenshot of the "What Spotted can do / What it cannot do yet" box)* can you remove this whole part Can you simplify the visual instructions that talk about what Spotted can and cannot do? Right now, the instructions seem confusing and users may not take the time to read the instructions.
+3. Can you elaborate on the bluring technology that is being used and how that gurantees privacy of the user?
+4. What styling suggestions do you have to make the overall system grab the user's attention more effectively and is fun to interfact with?
 
-1. can you start up this project
-2. *(attached: a screenshot of the "What Spotted can do / What it cannot do yet" box)* can you remove this whole part
-3. how does this model respect privacy
-4. can you add some fun details to make this app more UI-friendly
-5. commit these changes
-6. Merge into main
-7. Push it
-8. Code and readme. You are welcome to make a local app, a browser app, a phone app, or whatever you deem appropriate for the interaction. Regardless of the format, you will need to submit a zip file containing all of your code resources and other resources to make your project run, with a README covering setup steps and the prompts you used.
+## Dataset credit
 
-## Dataset attribution
-
-Item photos and labels are from the [Clothing Dataset for Second-Hand Fashion](https://zenodo.org/records/8386668) (version 1) by Wargön Innovation AB and RISE Research Institutes of Sweden AB, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Photos were resized for the app.
+Item photos and labels are from the [Clothing Dataset for Second-Hand Fashion](https://zenodo.org/records/8386668) (version 1) by Wargön Innovation AB and RISE Research Institutes of Sweden AB, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Photos were resized and rotated for the app.
