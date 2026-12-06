@@ -96,7 +96,7 @@ The server checks the reply before showing it: the category must be one of the d
 
 We used Claude Code, an AI coding assistant, to build Spotted. These are our prompts we used to build our interface.
 
-**Part 1: meet the minimum goal and apply the Human-AI guidelines**
+**Part 1: Meet the Minimum Goal and Apply the Human-AI Guidelines**
 
 1. *(attached: our midterm presentation PDF and the Guidelines for Human-AI Interaction paper)* We want to create a user-interface that captures the guidelines of the minimum goal of our presentation. We want four guidelines from the Human-AI Interaction Paper. Specifically, we want to use the guidelines G1, G2, G6, G9, and G11. If there are are guidelines that you may find beneficial, please let us know. Consult with use before you integrate those guidelines.
 2. I find that the matching is not strict enough since the similar clothing images do not align very well with the input clothing images. Can you make the matching a bit stricter? 
@@ -110,12 +110,12 @@ We used Claude Code, an AI coding assistant, to build Spotted. These are our pro
 10. Can you provide a simple, straightforward procesure to run the program?
 11. What is a procedure involving real-life users that we can follow to test the program and make sure it is precise and easy to use?
 
-**Part 2: interface polish and submission**
+**Part 2: Interface Polish and Submission**
 1. *(attached: a screenshot of the "What Spotted can do / What it cannot do yet" box)* can you remove this whole part Can you simplify the visual instructions that talk about what Spotted can and cannot do? Right now, the instructions seem confusing and users may not take the time to read the instructions.
 3. Can you elaborate on the bluring technology that is being used and how that gurantees privacy of the user?
 4. What styling suggestions do you have to make the overall system grab the user's attention more effectively and is fun to interfact with?
 
-**Part 3: General*
+**Part 3: General**
 1. Used AI to help layout how to present our project in an organized manner.
 2. Used Claude to assist in finding ways to clearly convey specific points about our interface in our video demo.
 ## Dataset credit
