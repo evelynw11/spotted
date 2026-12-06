@@ -17,6 +17,26 @@ Upload a photo of a piece of clothing, and Spotted finds similar real second-han
 
 To quit, close the Terminal window. Next time, just double-click **Start Spotted.command** again.
 
+### Run it from Terminal instead
+
+After you've run **Start Spotted.command** once (it sets up the clothing collection), you can also start Spotted by typing commands in Terminal. Replace `spotted` with your AWS profile name if you use a different one.
+
+1. Go to the Spotted folder (change the path if you unzipped it somewhere else):
+
+   ```bash
+   cd ~/spotted
+   ```
+
+2. Start the server:
+
+   ```bash
+   BEDROCK_VISION=1 AWS_PROFILE=spotted AWS_REGION=us-east-1 node server.js
+   ```
+
+3. Open [http://127.0.0.1:4173](http://127.0.0.1:4173) in your browser.
+
+To stop Spotted, click the Terminal window and press **Control + C**. If a search fails with an AWS sign-in error, run `aws login --profile spotted` in another Terminal tab. You don't need to restart the server.
+
 ## Privacy
 
 Photos of clothes often show the person wearing them, and phone photos carry hidden details such as where they were taken. Spotted protects both:
