@@ -115,6 +115,9 @@ We used Claude Code, an AI coding assistant, to build Spotted. These are our pro
 3. Can you elaborate on the bluring technology that is being used and how that gurantees privacy of the user?
 4. What styling suggestions do you have to make the overall system grab the user's attention more effectively and is fun to interfact with?
 
+**Part 3: General*
+1. Used AI to help layout how to present our project in an organized manner.
+2. Used Claude to assist in finding ways to clearly convey specific points about our interface in our video demo.
 ## Dataset credit
 
 Item photos and labels are from the [Clothing Dataset for Second-Hand Fashion](https://zenodo.org/records/8386668) (version 1) by Wargön Innovation AB and RISE Research Institutes of Sweden AB, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Photos were resized and rotated for the app.
