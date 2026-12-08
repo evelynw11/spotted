@@ -2,6 +2,10 @@
 
 Upload a photo of a piece of clothing, and Spotted finds similar real second-hand pieces, with their brand, size, material, colors and suggested price. It also suggests ways to style what you uploaded.
 
+## Demo Video
+
+[Watch the demo on YouTube](https://www.youtube.com/watch?v=qfd5QuYjgig)
+
 ## Format Disclaimer
 
 If you find the formatting of this README file unclear, go to the following Google Document link to view a clearly formatted version of the exact README file: https://docs.google.com/document/d/1IA-_MbvOlkpg99-Yw4oAFKshwIa2FwZHwXcekhOsNM8/edit?usp=sharing
