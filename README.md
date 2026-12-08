@@ -2,6 +2,10 @@
 
 Upload a photo of a piece of clothing, and Spotted finds similar real second-hand pieces, with their brand, size, material, colors and suggested price. It also suggests ways to style what you uploaded.
 
+## Format Disclaimer
+
+If you find the formatting of this README file unclear, go to the following Google Document link to view a clearly formatted version of the exact README file: https://docs.google.com/document/d/1IA-_MbvOlkpg99-Yw4oAFKshwIa2FwZHwXcekhOsNM8/edit?usp=sharing
+
 ## How to run it
 
 **You need a Mac with macOS 14 (Sonoma) or later.** Spotted doesn't run on Windows or Linux. You also need an AWS account with access to Amazon Bedrock in `us-east-1`.
